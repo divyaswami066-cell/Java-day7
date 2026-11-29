@@ -2,10 +2,11 @@ CREATE DATABASE IF NOT EXISTS library_db;
 USE library_db;
 
 CREATE TABLE IF NOT EXISTS books (
-    bookId INT PRIMARY KEY,
-    bookName VARCHAR(100) NOT NULL,
+    book_id INT PRIMARY KEY,
+    book_name VARCHAR(100) NOT NULL,
     author VARCHAR(100) NOT NULL,
-    availableCopies INT NOT NULL
+    category VARCHAR(50) NOT NULL,
+    available_copies INT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS members (
