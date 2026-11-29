@@ -13,7 +13,7 @@ public class DBConnection {
     private static final String USER = ENVIRONMENT.getOrDefault(
             "PRODUCT_PRICE_DB_USER", "root");
     private static final String PASSWORD = ENVIRONMENT.getOrDefault(
-            "PRODUCT_PRICE_DB_PASSWORD", "");
+            "PRODUCT_PRICE_DB_PASSWORD", "MySQL123");
 
     public static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(URL, USER, PASSWORD);
