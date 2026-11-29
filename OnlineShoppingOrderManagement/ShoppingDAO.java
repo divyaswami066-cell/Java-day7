@@ -4,118 +4,76 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.Optional;
+import java.util.ArrayList;
 
 public class ShoppingDAO {
-    public void insertCustomer(Customer customer) throws SQLException {
-        String sql = "INSERT INTO customers (customerId, customerName, email) "
-                   + "VALUES (?, ?, ?)";
-
-        try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, customer.getCustomerId());
-            statement.setString(2, customer.getCustomerName());
-            statement.setString(3, customer.getEmail());
-            statement.executeUpdate();
-            System.out.println("Customer inserted successfully.");
-        }
-    }
-
-    public void insertProduct(Product product) throws SQLException {
-        String sql = "INSERT INTO products (productId, productName, price) "
-                   + "VALUES (?, ?, ?)";
-
-        try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, product.getProductId());
-            statement.setString(2, product.getProductName());
-            statement.setDouble(3, product.getPrice());
-            statement.executeUpdate();
-            System.out.println("Product inserted successfully.");
-        }
-    }
-
-    public Optional<Customer> findCustomerById(int customerId)
-            throws SQLException {
-        String sql = "SELECT customerId, customerName, email FROM customers "
-                   + "WHERE customerId = ?";
-
-        try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, customerId);
-            try (ResultSet results = statement.executeQuery()) {
-                if (results.next()) {
-                    return Optional.of(new Customer(
-                            results.getInt("customerId"),
-                            results.getString("customerName"),
-                            results.getString("email")));
-                }
-                return Optional.empty();
-            }
-        }
-    }
-
-    public Optional<Product> findProductById(int productId)
-            throws SQLException {
-        String sql = "SELECT productId, productName, price FROM products "
-                   + "WHERE productId = ?";
-
-        try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, productId);
-            try (ResultSet results = statement.executeQuery()) {
-                if (results.next()) {
-                    return Optional.of(new Product(
-                            results.getInt("productId"),
-                            results.getString("productName"),
-                            results.getDouble("price")));
-                }
-                return Optional.empty();
-            }
-        }
-    }
-
-    public void createOrder(Order order) throws SQLException {
-        String sql = "INSERT INTO `orders` "
-                   + "(orderId, customerId, productId, quantity, totalAmount) "
-                   + "SELECT ?, c.customerId, p.productId, ?, ? * p.price "
-                   + "FROM customers c CROSS JOIN products p "
-                   + "WHERE c.customerId = ? AND p.productId = ?";
-
-        try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, order.getOrderId());
-            statement.setInt(2, order.getQuantity());
-            statement.setInt(3, order.getQuantity());
-            statement.setInt(4, order.getCustomer().getCustomerId());
-            statement.setInt(5, order.getProduct().getProductId());
-            System.out.println(statement.executeUpdate() > 0
-                    ? "Order created successfully."
-                    : "Order not created: customer or product was not found.");
-        }
-    }
-
-    public void displayOrderDetails() throws SQLException {
-        String sql = "SELECT c.customerName, p.productName, o.quantity, "
-                   + "o.totalAmount FROM `orders` o "
-                   + "JOIN customers c ON o.customerId = c.customerId "
-                   + "JOIN products p ON o.productId = p.productId "
-                   + "ORDER BY o.orderId";
+    public ArrayList<Order> retrieveAllOrders() throws SQLException {
+        String sql = "SELECT order_id, customer_name, product_name, "
+                   + "total_amount, order_status FROM `orders` "
+                   + "ORDER BY order_id";
+        ArrayList<Order> orders = new ArrayList<>();
 
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql);
              ResultSet results = statement.executeQuery()) {
-            boolean found = false;
             while (results.next()) {
-                found = true;
-                System.out.printf("%s | %s | quantity: %d | total: %.2f%n",
-                        results.getString("customerName"),
-                        results.getString("productName"),
-                        results.getInt("quantity"),
-                        results.getDouble("totalAmount"));
+                orders.add(new Order(
+                        results.getInt("order_id"),
+                        results.getString("customer_name"),
+                        results.getString("product_name"),
+                        results.getDouble("total_amount"),
+                        results.getString("order_status")));
             }
-            if (!found) {
-                System.out.println("No orders found.");
+        }
+        return orders;
+    }
+
+    public void insertOrder(Order order) throws SQLException {
+        String sql = "INSERT INTO `orders` "
+                   + "(order_id, customer_name, product_name, total_amount, "
+                   + "order_status) VALUES (?, ?, ?, ?, ?)";
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, order.getOrderId());
+            statement.setString(2, order.getCustomerName());
+            statement.setString(3, order.getProductName());
+            statement.setDouble(4, order.getTotalAmount());
+            statement.setString(5, order.getOrderStatus());
+            statement.executeUpdate();
+        }
+    }
+
+    public boolean updateOrderStatus(int orderId, String status)
+            throws SQLException {
+        String sql = "UPDATE `orders` SET order_status = ? WHERE order_id = ?";
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, status);
+            statement.setInt(2, orderId);
+            if (statement.executeUpdate() == 0
+                    && !orderExists(connection, orderId)) {
+                return false;
+            }
+            return true;
+        }
+    }
+
+    public boolean deleteOrder(int orderId) throws SQLException {
+        String sql = "DELETE FROM `orders` WHERE order_id = ?";
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, orderId);
+            return statement.executeUpdate() > 0;
+        }
+    }
+
+    private boolean orderExists(Connection connection, int orderId)
+            throws SQLException {
+        String sql = "SELECT 1 FROM `orders` WHERE order_id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, orderId);
+            try (ResultSet results = statement.executeQuery()) {
+                return results.next();
             }
         }
     }

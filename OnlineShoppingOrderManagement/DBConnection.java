@@ -8,7 +8,7 @@ import java.util.Map;
 public class DBConnection {
     private static final Map<String, String> ENVIRONMENT = System.getenv();
     private static final String URL = ENVIRONMENT.getOrDefault(
-            "SHOPPING_DB_URL", "jdbc:mysql://localhost:3306/shopnest_db");
+            "SHOPPING_DB_URL", "jdbc:mysql://localhost:3306/online_order_db");
     private static final String USER = ENVIRONMENT.getOrDefault(
             "SHOPPING_DB_USER", "root");
     private static final String PASSWORD = ENVIRONMENT.getOrDefault(
